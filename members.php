@@ -31,6 +31,32 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_member'])) {
     }
 }
 
+// Handle member update
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['edit_member'])) {
+    $member_id = sanitize($_POST['member_id']);
+    $full_name = sanitize($_POST['full_name']);
+    $email = sanitize($_POST['email']);
+    $phone = sanitize($_POST['phone']);
+    $address = sanitize($_POST['address']);
+    $date_of_birth = sanitize($_POST['date_of_birth']);
+    $status = sanitize($_POST['status']);
+
+    $sql = "UPDATE members SET 
+            full_name = '$full_name',
+            email = '$email',
+            phone = '$phone',
+            address = '$address',
+            date_of_birth = '$date_of_birth',
+            status = '$status'
+            WHERE member_id = '$member_id'";
+
+    if (mysqli_query($conn, $sql)) {
+        $success = "Member updated successfully!";
+    } else {
+        $error = "Error updating member: " . mysqli_error($conn);
+    }
+}
+
 // Handle member search
 $search = '';
 $members = [];
@@ -196,9 +222,9 @@ $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
                                 <a href="member_view.php?id=<?php echo $member['member_id']; ?>" class="btn btn-small">
                                     <i class="fas fa-eye"></i> View
                                 </a>
-                                <a href="#" class="btn btn-small btn-edit">
+                                <button onclick="openEditMemberModal('<?php echo $member['member_id']; ?>')" class="btn btn-small btn-edit">
                                     <i class="fas fa-edit"></i> Edit
-                                </a>
+                                </button>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -247,7 +273,60 @@ $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
         </div>
     </div>
 
+    <!-- Edit Member Modal -->
+    <div id="editMemberModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditMemberModal()">&times;</span>
+            <h2>Edit Member</h2>
+
+            <form method="POST" action="" id="editMemberForm">
+                <input type="hidden" name="member_id" id="edit_member_id">
+
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" name="full_name" id="edit_full_name" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" name="email" id="edit_email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number *</label>
+                        <input type="text" name="phone" id="edit_phone" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Address *</label>
+                    <textarea name="address" id="edit_address" rows="3" required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Date of Birth *</label>
+                        <input type="date" name="date_of_birth" id="edit_date_of_birth" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Status *</label>
+                        <select name="status" id="edit_status" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" name="edit_member" class="btn">
+                    <i class="fas fa-save"></i> Update Member
+                </button>
+            </form>
+        </div>
+    </div>
+
     <script>
+        // Modal functions
         function openAddMemberModal() {
             document.getElementById('addMemberModal').style.display = 'block';
         }
@@ -256,11 +335,45 @@ $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
             document.getElementById('addMemberModal').style.display = 'none';
         }
 
-        // Close modal when clicking outside
+        function openEditMemberModal(memberId) {
+            // Fetch member data via AJAX
+            fetch('get_member.php?id=' + memberId)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('edit_member_id').value = data.member.member_id;
+                        document.getElementById('edit_full_name').value = data.member.full_name;
+                        document.getElementById('edit_email').value = data.member.email;
+                        document.getElementById('edit_phone').value = data.member.phone;
+                        document.getElementById('edit_address').value = data.member.address;
+                        document.getElementById('edit_date_of_birth').value = data.member.date_of_birth;
+                        document.getElementById('edit_status').value = data.member.status;
+
+                        document.getElementById('editMemberModal').style.display = 'block';
+                    } else {
+                        alert('Error loading member data');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading member data');
+                });
+        }
+
+        function closeEditMemberModal() {
+            document.getElementById('editMemberModal').style.display = 'none';
+        }
+
+        // Close modals when clicking outside
         window.onclick = function(event) {
-            var modal = document.getElementById('addMemberModal');
-            if (event.target == modal) {
-                modal.style.display = 'none';
+            var addModal = document.getElementById('addMemberModal');
+            var editModal = document.getElementById('editMemberModal');
+
+            if (event.target == addModal) {
+                addModal.style.display = 'none';
+            }
+            if (event.target == editModal) {
+                editModal.style.display = 'none';
             }
         }
     </script>
